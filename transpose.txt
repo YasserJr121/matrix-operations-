@@ -1,0 +1,38 @@
+#include <iostream>
+using namespace std;
+
+void transpose(float A[100][100], float Aim[100][100], int rows, int cols,
+               float T[100][100], float Tim[100][100])
+{
+    for (int i = 0; i < rows; i++)
+    {
+        for (int j = 0; j < cols; j++)
+        {
+            T[j][i] = A[i][j];
+            Tim[j][i] = Aim[i][j];
+        }
+    }
+}
+
+int main()
+ {
+    float A[100][100] = { {1, -2.5}, {4, 5.2} };
+    float Aim[100][100] = { {0, 1}, {-3, 0} };
+    float T[100][100];
+    float Tim[100][100];
+    transpose(A, Aim, 2, 2, T, Tim);
+    cout << "[";
+    for (int i = 0; i < 2; i++)
+     {
+        if (i > 0) cout << ";";
+        for (int j = 0; j < 2; j++)
+         {
+           if (j > 0) cout << " ";
+           cout << T[i][j];
+           if (Tim[i][j] > 0) cout << "+";
+           if (Tim[i][j] != 0) cout << Tim[i][j] << "i";
+         }
+     }
+    cout << "]";
+    return 0;
+}

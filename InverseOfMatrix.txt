@@ -1,0 +1,121 @@
+
+
+
+#include <iostream>
+using namespace std;
+
+void InverseOfMatrix(float REmatrixA[100][100], float IMmatrixA[100][100], float REinverse[100][100]
+	, float IMinverse[100][100], int Rows, int Cols) {
+	// error checks
+
+	if (Rows != Cols) {
+		cout << "ERROR" << endl;
+		exit(0);
+	}
+
+	float REcopy[100][100];
+	float IMcopy[100][100];
+
+	for (int i = 0; i < Rows; i++) {
+		for (int j = 0; j < Cols; j++) {
+
+			// copy matrix A so gauss jordan doesnt over write the matrix
+			// this way we will have built the right side of [A|I]
+			REcopy[i][j] = REmatrixA[i][j];
+			IMcopy[i][j] = IMmatrixA[i][j];
+
+
+			//initialize inverse matrix as identity matrix
+			if (i == j) {
+				REinverse[i][j] = 1;
+			}
+			else {
+				REinverse[i][j] = 0;
+
+			}
+			IMinverse[i][j] = 0;
+		}
+	}
+
+	// find biggest value in the matrix (squared) so we know what almost zero means
+	float big = 0;
+	for (int i = 0; i < Rows; i++) {
+		for (int j = 0; j < Cols; j++) {
+			float size = REcopy[i][j] * REcopy[i][j] + IMcopy[i][j] * IMcopy[i][j];
+			if (size > big) {
+				big = size;
+			}
+		}
+	}
+
+	// main jordan loop
+	for (int i = 0; i < Rows; i++) {
+
+		//search for the row with the biggest number in column i (start with the diagonal)
+		int swapRow = i;
+		float bigPivot = REcopy[i][i] * REcopy[i][i] + IMcopy[i][i] * IMcopy[i][i];
+
+		for (int r = i + 1; r < Rows; r++) {
+			float size = REcopy[r][i] * REcopy[r][i] + IMcopy[r][i] * IMcopy[r][i];
+			if (size > bigPivot) {
+				bigPivot = size;
+				swapRow = r;
+			}
+		}
+
+		//catch of uninvertable matricies (almost zero because floats have rounding)
+		if (bigPivot <= big * 1e-12f) {
+			cout << "ERROR" << endl;
+			exit(0);
+		} // end of ERROR check
+
+		// swap the rows (if swapRow is still i nothing changes)
+		for (int j = 0; j < Cols; j++) {
+			swap(REcopy[i][j], REcopy[swapRow][j]);
+			swap(IMcopy[i][j], IMcopy[swapRow][j]);
+			swap(REinverse[i][j], REinverse[swapRow][j]);
+			swap(IMinverse[i][j], IMinverse[swapRow][j]);
+		}
+
+		// save diagonal before it turns into 1
+		float REdiag = REcopy[i][i];
+		float IMdiag = IMcopy[i][i];
+		float denom = REdiag * REdiag + IMdiag * IMdiag; //getting rid of denominator i 
+
+		// divide entire row i by diagonal (turns [i][i] into 1)
+		for (int j = 0; j < Cols; j++) {
+
+			// save old copy cell so RE doesn't overwrite before IM uses it
+			float REcell = REcopy[i][j];
+			float IMcell = IMcopy[i][j];
+			REcopy[i][j] = (REcell * REdiag + IMcell * IMdiag) / denom;
+			IMcopy[i][j] = (IMcell * REdiag - REcell * IMdiag) / denom;
+
+			// do the exact same division on the inverse matrix
+			float REinv = REinverse[i][j];
+			float IMinv = IMinverse[i][j];
+			REinverse[i][j] = (REinv * REdiag + IMinv * IMdiag) / denom;
+			IMinverse[i][j] = (IMinv * REdiag - REinv * IMdiag) / denom;
+		}
+
+		// turn all other rows in column i into 0
+		for (int r = 0; r < Rows; r++) {
+			if (r == i) continue; // skip the diagonal row itself
+
+			// save the number we want to turn into 0
+			float REfac = REcopy[r][i];
+			float IMfac = IMcopy[r][i];
+
+			// subtract (factor * row i) from row r in both copy and inverse
+			for (int j = 0; j < Cols; j++) {
+				REcopy[r][j] -= (REfac * REcopy[i][j] - IMfac * IMcopy[i][j]);
+				IMcopy[r][j] -= (REfac * IMcopy[i][j] + IMfac * REcopy[i][j]);
+
+				REinverse[r][j] -= (REfac * REinverse[i][j] - IMfac * IMinverse[i][j]);
+				IMinverse[r][j] -= (REfac * IMinverse[i][j] + IMfac * REinverse[i][j]);
+			}
+		} // end of zeroing column i
+
+
+	} // end of main i loop
+} // end of InverseOfMatrix function
