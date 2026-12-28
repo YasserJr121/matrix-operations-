@@ -1,0 +1,494 @@
+#include <iostream>
+#include <string>
+#include <cstdlib>
+#include <sstream>
+#include <cmath>
+#include <complex>
+using namespace std;
+
+// ===================== Parsing and printing =====================
+float REmatrixA[100][100], IMmatrixA[100][100];
+float REmatrixB[100][100], IMmatrixB[100][100];
+float REmatrixC[100][100], IMmatrixC[100][100];
+
+
+bool readMatrix(float RE[100][100], float IM[100][100], int &rows, int &columns)
+{                   
+
+
+string inputA ;
+
+getline(cin, inputA);
+
+
+        rows = 0;
+        columns = 0;
+  
+        int row, col;
+
+              row = 0;
+              col = 0;
+
+        string number;
+
+             number = "";
+
+
+if (inputA.length() < 2 || inputA[0] != '[' || inputA[inputA.length()-1] != ']') {
+    cout << "ERROR";
+    return 0;
+}
+
+
+for(int i = 1; i < inputA.length(); i++) {
+         
+        char c = inputA[i];
+
+
+if (c == ']' && i != inputA.length() - 1) {
+    cout << "ERROR";
+    return 0;
+}
+
+      
+       if ((c >= '0' && c <= '9') || c == '-' || c == '.' || c == '+' || c == 'i')
+{
+    number += c;
+}
+
+
+else if (c == ' ' || c == ';' || c == ']')
+{
+    if (!number.empty())
+    {
+    
+                bool hasI = number[number.length()-1] == 'i';
+        if (hasI)
+            number.erase(number.length()-1);   // remove the i
+
+        stringstream ss(number);
+        float re = 0, im = 0;
+        ss >> re;                              // first number
+
+        if (hasI && !(ss >> im)) {             // only one number, like 2i
+            im = re;
+            re = 0;
+        }
+
+        RE[row][col] = re;
+        IM[row][col] = im;
+
+        col++;
+        number = "";
+    }
+    else
+{
+    cout << "ERROR";
+    return 0;
+}
+
+
+if (c == ';' || c == ']')          // a row just ended
+{
+    if (row == 0)
+        columns = col;             // first row sets the width
+    else if (col != columns)
+    {
+        cout << "ERROR";
+        return 0;
+    }
+    row++;
+    rows = row;
+    col = 0;
+}                      // closes "row just ended"
+}                      // <-- the brace you moved
+else                   // <-- new: anything else is invalid
+{
+    cout << "ERROR";
+    return 0;
+}
+    }
+
+return true;
+}
+
+
+void printMatrix(float RE[100][100], float IM[100][100], int rows, int columns)
+{
+    cout << "[";
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < columns; j++) {
+            cout << RE[i][j] + 0.0f;      // + 0.0f so -0 prints as 0
+            if (IM[i][j] > 0) cout << "+";
+            if (IM[i][j] != 0) cout << IM[i][j] << "i";
+            if (j < columns-1) cout << " ";
+        }
+        if (i < rows-1) cout << ";";
+    }
+    cout << "]" << endl;
+}
+
+// ===================== Add and subtract =====================
+const int MAX_SIZE = 100;
+
+namespace {
+
+bool sameValidSize(int rA, int cA, int rB, int cB) {
+    return rA > 0 && cA > 0 && rA <= MAX_SIZE && cA <= MAX_SIZE &&
+           rA == rB && cA == cB;
+}
+
+float cleanZero(float x) {
+    return (x == 0.0f) ? 0.0f : x;
+}
+
+} // namespace
+
+bool addMatrices(
+    const float realA[MAX_SIZE][MAX_SIZE], const float imagA[MAX_SIZE][MAX_SIZE], int rowsA, int colsA,
+    const float realB[MAX_SIZE][MAX_SIZE], const float imagB[MAX_SIZE][MAX_SIZE], int rowsB, int colsB,
+    float realOut[MAX_SIZE][MAX_SIZE], float imagOut[MAX_SIZE][MAX_SIZE]
+) {
+    if (!sameValidSize(rowsA, colsA, rowsB, colsB)) return false;
+
+    for (int i = 0; i < rowsA; ++i) {
+        for (int j = 0; j < colsA; ++j) {
+            realOut[i][j] = cleanZero(realA[i][j] + realB[i][j]);
+            imagOut[i][j] = cleanZero(imagA[i][j] + imagB[i][j]);
+        }
+    }
+    return true;
+}
+
+bool subtractMatrices(
+    const float realA[MAX_SIZE][MAX_SIZE], const float imagA[MAX_SIZE][MAX_SIZE], int rowsA, int colsA,
+    const float realB[MAX_SIZE][MAX_SIZE], const float imagB[MAX_SIZE][MAX_SIZE], int rowsB, int colsB,
+    float realOut[MAX_SIZE][MAX_SIZE], float imagOut[MAX_SIZE][MAX_SIZE]
+) {
+    if (!sameValidSize(rowsA, colsA, rowsB, colsB)) return false;
+
+    for (int i = 0; i < rowsA; ++i) {
+        for (int j = 0; j < colsA; ++j) {
+            realOut[i][j] = cleanZero(realA[i][j] - realB[i][j]);
+            imagOut[i][j] = cleanZero(imagA[i][j] - imagB[i][j]);
+        }
+    }
+    return true;
+}
+
+// ===================== Multiply =====================
+// multiplying matricies function
+void multiplyMatrices(
+	float REmatrixA[100][100], float IMmatrixA[100][100], int aRows, int aCols,
+	float REmatrixB[100][100], float IMmatrixB[100][100], int bRows, int bCols,
+	float REproduct[100][100], float IMproduct[100][100]
+) {
+	float REsum = 0;
+	float IMsum = 0;
+
+	int i, j, k;
+
+	if (bRows != aCols) {
+		cout << "ERROR" << endl;
+		exit(0);
+	}
+
+	for (i = 0; i < aRows; i++) {
+
+		for (j = 0; j < bCols; j++) {
+
+			for (k = 0; k < aCols; k++) {
+
+				REsum += REmatrixA[i][k] * REmatrixB[k][j] - IMmatrixA[i][k] * IMmatrixB[k][j];
+				IMsum += REmatrixA[i][k] * IMmatrixB[k][j] + IMmatrixA[i][k] * REmatrixB[k][j];
+			}
+			REproduct[i][j] = REsum;
+			REsum = 0;
+			IMproduct[i][j] = IMsum;
+			IMsum = 0;
+		}
+
+	}
+
+}
+
+// ===================== Inverse =====================
+void InverseOfMatrix(float REmatrixA[100][100], float IMmatrixA[100][100], float REinverse[100][100]
+	, float IMinverse[100][100], int Rows, int Cols) {
+	// error checks
+
+	if (Rows != Cols) {
+		cout << "ERROR" << endl;
+		exit(0);
+	}
+
+	float REcopy[100][100];
+	float IMcopy[100][100];
+
+	for (int i = 0; i < Rows; i++) {
+		for (int j = 0; j < Cols; j++) {
+
+			// copy matrix A so gauss jordan doesnt over write the matrix
+			// this way we will have built the right side of [A|I]
+			REcopy[i][j] = REmatrixA[i][j];
+			IMcopy[i][j] = IMmatrixA[i][j];
+
+
+			//initialize inverse matrix as identity matrix
+			if (i == j) {
+				REinverse[i][j] = 1;
+			}
+			else {
+				REinverse[i][j] = 0;
+
+			}
+			IMinverse[i][j] = 0;
+		}
+	}
+
+	// find biggest value in the matrix (squared) so we know what almost zero means
+	float big = 0;
+	for (int i = 0; i < Rows; i++) {
+		for (int j = 0; j < Cols; j++) {
+			float size = REcopy[i][j] * REcopy[i][j] + IMcopy[i][j] * IMcopy[i][j];
+			if (size > big) {
+				big = size;
+			}
+		}
+	}
+
+	// main jordan loop
+	for (int i = 0; i < Rows; i++) {
+
+		//search for the row with the biggest number in column i (start with the diagonal)
+		int swapRow = i;
+		float bigPivot = REcopy[i][i] * REcopy[i][i] + IMcopy[i][i] * IMcopy[i][i];
+
+		for (int r = i + 1; r < Rows; r++) {
+			float size = REcopy[r][i] * REcopy[r][i] + IMcopy[r][i] * IMcopy[r][i];
+			if (size > bigPivot) {
+				bigPivot = size;
+				swapRow = r;
+			}
+		}
+
+		//catch of uninvertable matricies (almost zero because floats have rounding)
+		if (bigPivot <= big * 1e-12f) {
+			cout << "ERROR" << endl;
+			exit(0);
+		} // end of ERROR check
+
+		// swap the rows (if swapRow is still i nothing changes)
+		for (int j = 0; j < Cols; j++) {
+			swap(REcopy[i][j], REcopy[swapRow][j]);
+			swap(IMcopy[i][j], IMcopy[swapRow][j]);
+			swap(REinverse[i][j], REinverse[swapRow][j]);
+			swap(IMinverse[i][j], IMinverse[swapRow][j]);
+		}
+
+		// save diagonal before it turns into 1
+		float REdiag = REcopy[i][i];
+		float IMdiag = IMcopy[i][i];
+		float denom = REdiag * REdiag + IMdiag * IMdiag; //getting rid of denominator i 
+
+		// divide entire row i by diagonal (turns [i][i] into 1)
+		for (int j = 0; j < Cols; j++) {
+
+			// save old copy cell so RE doesn't overwrite before IM uses it
+			float REcell = REcopy[i][j];
+			float IMcell = IMcopy[i][j];
+			REcopy[i][j] = (REcell * REdiag + IMcell * IMdiag) / denom;
+			IMcopy[i][j] = (IMcell * REdiag - REcell * IMdiag) / denom;
+
+			// do the exact same division on the inverse matrix
+			float REinv = REinverse[i][j];
+			float IMinv = IMinverse[i][j];
+			REinverse[i][j] = (REinv * REdiag + IMinv * IMdiag) / denom;
+			IMinverse[i][j] = (IMinv * REdiag - REinv * IMdiag) / denom;
+		}
+
+		// turn all other rows in column i into 0
+		for (int r = 0; r < Rows; r++) {
+			if (r == i) continue; // skip the diagonal row itself
+
+			// save the number we want to turn into 0
+			float REfac = REcopy[r][i];
+			float IMfac = IMcopy[r][i];
+
+			// subtract (factor * row i) from row r in both copy and inverse
+			for (int j = 0; j < Cols; j++) {
+				REcopy[r][j] -= (REfac * REcopy[i][j] - IMfac * IMcopy[i][j]);
+				IMcopy[r][j] -= (REfac * IMcopy[i][j] + IMfac * REcopy[i][j]);
+
+				REinverse[r][j] -= (REfac * REinverse[i][j] - IMfac * IMinverse[i][j]);
+				IMinverse[r][j] -= (REfac * IMinverse[i][j] + IMfac * REinverse[i][j]);
+			}
+		} // end of zeroing column i
+
+
+	} // end of main i loop
+} // end of InverseOfMatrix function
+
+// ===================== Divide =====================
+// A/B =A *inverse(B)
+void divideMatrices(
+    float REmatrixA[100][100], float IMmatrixA[100][100], int aRows, int aCols,
+    float REmatrixB[100][100], float IMmatrixB[100][100], int bRows, int bCols,
+    float REresult[100][100], float IMresult[100][100])
+{
+    float REinv[100][100];
+    float IMinv[100][100];
+
+    //get the inverse of B
+    // prints ERROR if B is not square or has no inverse
+    InverseOfMatrix(REmatrixB, IMmatrixB, REinv, IMinv, bRows, bCols);
+
+    //multiply A by the inverse of B
+    //prints ERROR if the sizes do not match
+    multiplyMatrices(REmatrixA, IMmatrixA, aRows, aCols,
+                     REinv, IMinv, bRows, bCols,
+                     REresult, IMresult);
+}
+
+// ===================== Transpose =====================
+void transpose(float A[100][100], float Aim[100][100], int rows, int cols,
+               float T[100][100], float Tim[100][100])
+{
+    for (int i = 0; i < rows; i++)
+    {
+        for (int j = 0; j < cols; j++)
+        {
+            T[j][i] = A[i][j];
+            Tim[j][i] = Aim[i][j];
+        }
+    }
+}
+
+// ===================== Determinant =====================
+bool determinant(float A[100][100], float Aim[100][100], int rows, int cols,
+                 float &det, float &detIm)
+{
+    if (rows != cols) return false;
+
+    complex<double> M[100][100], result = 1;
+
+    for (int i = 0; i < rows; i++)
+        for (int j = 0; j < cols; j++)
+            M[i][j] = complex<double>(A[i][j], Aim[i][j]);
+
+    for (int k = 0; k < rows; k++)
+    {
+        // if the diagonal is zero, add a lower row to it
+        for (int i = k + 1; i < rows; i++)
+            if (abs(M[k][k]) == 0)
+                for (int j = k; j < cols; j++)
+                    M[k][j] += M[i][j];
+
+        if (abs(M[k][k]) == 0)
+        {
+            det = 0;
+            detIm = 0;
+            return true;
+        }
+
+        result *= M[k][k];
+
+        // make zeros below the diagonal
+        for (int i = k + 1; i < rows; i++)
+        {
+            complex<double> factor = M[i][k] / M[k][k];
+            for (int j = k; j < cols; j++)
+                M[i][j] -= factor * M[k][j];
+        }
+    }
+
+    det = result.real();
+    detIm = result.imag();
+    return true;
+}
+
+// ===================== Power =====================
+// A^n = A multiplied by itself n times (n = 0, 1, 2, ...)
+void powerMatrix(float RE[100][100], float IM[100][100], int size, int n,
+                 float REout[100][100], float IMout[100][100])
+{
+    float REtemp[100][100], IMtemp[100][100];
+
+    for (int i = 0; i < size; i++)            // start with the identity matrix
+        for (int j = 0; j < size; j++) {
+            REout[i][j] = (i == j);
+            IMout[i][j] = 0;
+        }
+
+    for (int k = 0; k < n; k++) {
+        multiplyMatrices(REout, IMout, size, size, RE, IM, size, size, REtemp, IMtemp);
+        for (int i = 0; i < size; i++)
+            for (int j = 0; j < size; j++) {
+                REout[i][j] = REtemp[i][j];
+                IMout[i][j] = IMtemp[i][j];
+            }
+    }
+}
+
+// ===================== Main =====================
+int main()
+{
+    int rowsA, colsA, rowsB, colsB;
+
+    if (!readMatrix(REmatrixA, IMmatrixA, rowsA, colsA)) return 0;
+
+    string op;
+    getline(cin, op);
+
+    if (op == "+" || op == "-" || op == "*" || op == "/") {
+        if (!readMatrix(REmatrixB, IMmatrixB, rowsB, colsB)) return 0;
+
+        if (op == "+" || op == "-") {
+            bool ok;
+            if (op == "+")
+                ok = addMatrices(REmatrixA, IMmatrixA, rowsA, colsA, REmatrixB, IMmatrixB, rowsB, colsB, REmatrixC, IMmatrixC);
+            else
+                ok = subtractMatrices(REmatrixA, IMmatrixA, rowsA, colsA, REmatrixB, IMmatrixB, rowsB, colsB, REmatrixC, IMmatrixC);
+            if (!ok) { cout << "ERROR"; return 0; }
+            printMatrix(REmatrixC, IMmatrixC, rowsA, colsA);
+        }
+        else if (op == "*") {
+            multiplyMatrices(REmatrixA, IMmatrixA, rowsA, colsA, REmatrixB, IMmatrixB, rowsB, colsB, REmatrixC, IMmatrixC);
+            printMatrix(REmatrixC, IMmatrixC, rowsA, colsB);
+        }
+        else {
+            divideMatrices(REmatrixA, IMmatrixA, rowsA, colsA, REmatrixB, IMmatrixB, rowsB, colsB, REmatrixC, IMmatrixC);
+            printMatrix(REmatrixC, IMmatrixC, rowsA, colsB);
+        }
+    }
+    else if (op == "^") {
+        string line;
+        getline(cin, line);
+        stringstream ss(line);
+        int n;
+        if (!(ss >> n) || ss.peek() != EOF || n < 0 || rowsA != colsA) { cout << "ERROR"; return 0; }
+        powerMatrix(REmatrixA, IMmatrixA, rowsA, n, REmatrixC, IMmatrixC);
+        printMatrix(REmatrixC, IMmatrixC, rowsA, colsA);
+    }
+    else if (op == "T") {
+        transpose(REmatrixA, IMmatrixA, rowsA, colsA, REmatrixC, IMmatrixC);
+        printMatrix(REmatrixC, IMmatrixC, colsA, rowsA);
+    }
+    else if (op == "D") {
+        float det, detIm;
+        if (!determinant(REmatrixA, IMmatrixA, rowsA, colsA, det, detIm)) { cout << "ERROR"; return 0; }
+        cout << det;
+        if (detIm > 0) cout << "+";
+        if (detIm != 0) cout << detIm << "i";
+        cout << endl;
+    }
+    else if (op == "I") {
+        InverseOfMatrix(REmatrixA, IMmatrixA, REmatrixC, IMmatrixC, rowsA, colsA);
+        printMatrix(REmatrixC, IMmatrixC, rowsA, colsA);
+    }
+    else {
+        cout << "ERROR";
+    }
+
+    return 0;
+}
